@@ -1,0 +1,89 @@
+import {
+  getFullyHiddenDirs,
+  getHiddenPaths,
+  type CategoryId,
+} from "@/utils/categories";
+
+const STYLE_ELEMENT_ID = "github-better-line-counts-filter";
+
+/**
+ * Hides changed files outside a category by injecting one stylesheet, so diffs GitHub renders
+ * lazily are hidden as soon as they appear.
+ */
+export class FileFilter {
+  private selectedCategoryId: CategoryId | undefined;
+
+  constructor(private readonly document: Document) {}
+
+  get selected(): CategoryId | undefined {
+    return this.selectedCategoryId;
+  }
+
+  async show(
+    categoryId: CategoryId,
+    fileCategories: Record<string, CategoryId>,
+  ): Promise<void> {
+    this.selectedCategoryId = categoryId;
+    const hiddenPaths = getHiddenPaths(fileCategories, categoryId);
+    const hiddenDirs = getFullyHiddenDirs(
+      Object.keys(fileCategories),
+      hiddenPaths,
+    );
+    const fileSelectors = await Promise.all(
+      hiddenPaths.map((path) => this.fileSelectors(path)),
+    );
+    if (this.selectedCategoryId !== categoryId) return;
+
+    const selectors = [
+      ...fileSelectors.flat(),
+      ...hiddenDirs.map(treeItemSelector),
+    ];
+    this.writeStyle(
+      selectors.length === 0
+        ? ""
+        : `${selectors.join(",\n")} { display: none !important; }`,
+    );
+  }
+
+  clear(): void {
+    this.selectedCategoryId = undefined;
+    this.document.getElementById(STYLE_ELEMENT_ID)?.remove();
+  }
+
+  /**
+   * GitHub anchors each file's diff at `#diff-<sha256(path)>`. PR and compare pages put that ID on
+   * the diff container; commit pages only link to it from the file header.
+   */
+  private async fileSelectors(path: string): Promise<string[]> {
+    const hash = await sha256(path);
+    return [
+      `#diff-${hash}`,
+      `div:has(> [class*="diffHeaderWrapper"] a[href="#diff-${hash}"])`,
+      treeItemSelector(path),
+    ];
+  }
+
+  private writeStyle(css: string): void {
+    let style = this.document.getElementById(STYLE_ELEMENT_ID);
+    if (style == null) {
+      style = this.document.createElement("style");
+      style.id = STYLE_ELEMENT_ID;
+      this.document.head.append(style);
+    }
+    style.textContent = css;
+  }
+}
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function treeItemSelector(path: string): string {
+  return `li[role="treeitem"]#${CSS.escape(path)}`;
+}

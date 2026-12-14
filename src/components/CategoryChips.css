@@ -1,0 +1,53 @@
+.github-better-line-counts-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.github-better-line-counts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  min-height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.github-better-line-counts-chip:hover {
+  background: var(--bgColor-muted, #f6f8fa);
+}
+
+.github-better-line-counts-chip[aria-pressed="true"] {
+  border-color: var(--borderColor-accent-emphasis, #0969da);
+  background: var(--bgColor-accent-muted, #ddf4ff);
+}
+
+.github-better-line-counts-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.github-better-line-counts-chip-name {
+  font-weight: 600;
+}
+
+.github-better-line-counts-chip-additions {
+  color: var(--fgColor-success, #1a7f37);
+  font-weight: 600;
+}
+
+.github-better-line-counts-chip-deletions {
+  color: var(--fgColor-danger, #d1242f);
+  font-weight: 600;
+}

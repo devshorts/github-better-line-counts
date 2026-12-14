@@ -1,38 +1,28 @@
-export interface CustomLists {
-  all: string;
-}
-
-export interface ExtensionStorageSchema {
-  /**
-   * The user's personal access token (PAT).
-   */
-  githubPat: string | null;
-  /**
-   * When `true`, don't show the generated line counts next to additions and subtractions.
-   */
-  hideGeneratedLineCount: boolean;
-  /**
-   * When `true`, don't show the generated line counts next to additions and subtractions.
-   */
-  customLists: {
-    all: string;
-  };
-}
+import {
+  createDefaultCategoriesConfig,
+  parseCategoriesConfig,
+  type CategoriesConfig,
+} from "./categories/CategoriesConfig";
 
 export const githubPatStorage = storage.defineItem<string>("local:githubPat", {
   fallback: import.meta.env.VITE_DEFAULT_TOKEN ?? "",
 });
 
-export const hideGeneratedLineCountStorage = storage.defineItem<boolean>(
-  "local:hideGeneratedLineCount",
-  { fallback: false },
+export const categoriesStorage = storage.defineItem<CategoriesConfig>(
+  "local:categories",
+  { fallback: createDefaultCategoriesConfig() },
 );
 
-export const customListsStorage = storage.defineItem<{ all: string }>(
+export async function loadCategoriesConfig(): Promise<CategoriesConfig> {
+  return parseCategoriesConfig(await categoriesStorage.getValue());
+}
+
+/**
+ * Settings from before categories existed. Read once by `migrateLegacySettings`, then removed.
+ */
+export const legacyCustomListsStorage = storage.defineItem<{ all: string }>(
   "local:customLists",
-  {
-    fallback: {
-      all: `*.lock\n*.lock.*\n*-lock*`,
-    },
-  },
+);
+export const legacyHideGeneratedLineCountStorage = storage.defineItem<boolean>(
+  "local:hideGeneratedLineCount",
 );

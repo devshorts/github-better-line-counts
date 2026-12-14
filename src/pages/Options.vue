@@ -1,19 +1,21 @@
 <script lang="ts" vapor>
 import OptionsForm from "@/components/OptionsForm.vue";
 import useStorageValue from "@/composables/useStorageValue";
+import { parseCategoriesConfig } from "@/utils/categories";
 
-const hideGeneratedLineCount = useStorageValue(hideGeneratedLineCountStorage);
 const githubPat = useStorageValue(githubPatStorage);
-const customLists = useStorageValue(customListsStorage);
+const storedCategories = useStorageValue(categoriesStorage);
+const categoriesConfig = computed(() =>
+  storedCategories.value == null
+    ? undefined
+    : parseCategoriesConfig(storedCategories.value),
+);
 </script>
 
 <template>
   <OptionsForm
-    v-if="
-      hideGeneratedLineCount != null && githubPat != null && customLists != null
-    "
-    :hideGeneratedLineCount
+    v-if="githubPat != null && categoriesConfig != null"
     :githubPat
-    :customLists
+    :categoriesConfig
   />
 </template>

@@ -1,5 +1,5 @@
 export function getCurrentCompare(
-  window: Pick<Window, "location"> = globalThis.window,
+  window: { location: Pick<Location, "pathname"> } = globalThis.window,
 ): [string, string] | undefined {
   const [_, ref1, ref2] =
     window.location.pathname.match(/\/compare\/(\S+?)\.{2,3}(\S+?)(\/|$)/) ??

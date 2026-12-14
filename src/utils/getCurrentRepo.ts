@@ -1,5 +1,5 @@
 export function getCurrentRepo(
-  window: Pick<Window, "location"> = globalThis.window,
+  window: { location: Pick<Location, "pathname"> } = globalThis.window,
 ): string | undefined {
   const [_, repo] = window.location.pathname.match(/\/.+?\/(.+?)(\/|$)/) ?? [];
 

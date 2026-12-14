@@ -22,22 +22,31 @@ interface KeyValueCache<TValue> {
   clear(): Promise<void>;
 }
 
+function getCacheStorageKey(name: string): StorageItemKey {
+  return `local:@cache/${name}`;
+}
+
+/**
+ * Delete a cache's storage entirely, such as one no longer in use.
+ */
+export function removeKeyValueCache(name: string): Promise<void> {
+  return storage.removeItem(getCacheStorageKey(name));
+}
+
 /**
  * Create a cache that stores a set of key-value pairs in extension storage.
  */
 export function createKeyValueCache<TValue>(
   name: string,
 ): KeyValueCache<TValue> {
-  const storageKey = `@cache/${name}`;
-
   const lock = withLock();
 
   const getCache = (): Promise<Cache<TValue>> =>
     storage
-      .getItem<Cache<TValue>>(`local:${storageKey}`)
+      .getItem<Cache<TValue>>(getCacheStorageKey(name))
       .then((res) => res ?? {});
   const setCache = (cache: Cache<any>): Promise<void> =>
-    storage.setItem(`local:${storageKey}`, cache);
+    storage.setItem(getCacheStorageKey(name), cache);
 
   const isValid = (
     cachedValue: CachedValue<any> | undefined,

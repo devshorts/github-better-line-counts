@@ -1,5 +1,5 @@
 export function getCurrentPr(
-  window: Pick<Window, "location"> = globalThis.window,
+  window: { location: Pick<Location, "pathname"> } = globalThis.window,
 ): number | undefined {
   const [_, prNumber] =
     window.location.pathname.match(/\/pull\/([0-9]+?)(\/|$)/) ?? [];

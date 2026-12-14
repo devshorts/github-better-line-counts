@@ -1,47 +1,36 @@
 <script lang="ts" vapor>
 import TokenPref from "./TokenPref.vue";
-import ShowGeneratedCountPref from "./ShowGeneratedCountPref.vue";
-import CustomListsPref from "./CustomListsPref.vue";
-import {
-  hideGeneratedLineCountStorage,
-  type CustomLists,
-  githubPatStorage,
-  customListsStorage,
-} from "@/utils/storage";
+import CategoriesPref from "./CategoriesPref.vue";
+import { categoriesStorage, githubPatStorage } from "@/utils/storage";
+import type { CategoriesConfig } from "@/utils/categories";
 import isDeepEqual from "fast-deep-equal";
 
 const props = defineProps<{
-  hideGeneratedLineCount: boolean;
   githubPat: string;
-  customLists: CustomLists;
+  categoriesConfig: CategoriesConfig;
 }>();
 
-const hideGeneratedLineCount = ref(props.hideGeneratedLineCount);
 const githubPat = ref(props.githubPat);
-const customLists = ref(props.customLists);
+const categoriesConfig = ref(props.categoriesConfig);
 
 const reset = () => {
-  hideGeneratedLineCount.value = props.hideGeneratedLineCount;
   githubPat.value = props.githubPat;
-  customLists.value = props.customLists;
+  categoriesConfig.value = props.categoriesConfig;
 };
 const save = async () => {
-  await hideGeneratedLineCountStorage.setValue(hideGeneratedLineCount.value);
   await githubPatStorage.setValue(githubPat.value);
-  await customListsStorage.setValue(customLists.value);
-
-  // Clear cache
-  await commitHashDiffsCache.clear();
+  // Only write categories the user edited, so saving the token never replaces stored categories
+  // that failed to parse and are shown as defaults.
+  if (
+    !isDeepEqual(toRaw(categoriesConfig.value), toRaw(props.categoriesConfig))
+  )
+    await categoriesStorage.setValue(toRaw(categoriesConfig.value));
 };
 
 const hasChanges = computed(
   () =>
-    !isDeepEqual(
-      toRaw(hideGeneratedLineCount.value),
-      toRaw(props.hideGeneratedLineCount),
-    ) ||
     !isDeepEqual(toRaw(githubPat.value), toRaw(props.githubPat)) ||
-    !isDeepEqual(toRaw(customLists.value), toRaw(props.customLists)),
+    !isDeepEqual(toRaw(categoriesConfig.value), toRaw(props.categoriesConfig)),
 );
 
 const { t } = i18n;
@@ -53,10 +42,7 @@ const { t } = i18n;
     <div class="scroll-wrapper">
       <div class="col gap-8 p-4">
         <TokenPref v-model:github-pat="githubPat" />
-        <ShowGeneratedCountPref
-          v-model:hide-generated-line-count="hideGeneratedLineCount"
-        />
-        <CustomListsPref v-model:custom-lists="customLists" />
+        <CategoriesPref v-model:categories-config="categoriesConfig" />
       </div>
     </div>
 

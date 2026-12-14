@@ -1,70 +1,84 @@
 import type { RecalculateResult } from "@/utils/github";
+import { CategoryChips, setSelectedChip } from "./CategoryChips";
+import type { FileFilter } from "./FileFilter";
 
-export function createDiffComponent(options: {
-  getAdditionsElement: () => HTMLElement | null | undefined;
-  getDeletionsElement: () => HTMLElement | null | undefined;
-  addSpinnerToPage: (spinner: HTMLElement) => void;
-  getAdditionsText: (count: number) => string;
-  getDeletionsText: (count: number) => string;
-  getGeneratedText: (count: number) => string;
-}): (statsPromise: Promise<RecalculateResult>) => Promise<void> {
-  return async (statsPromise) => {
-    const hideGeneratedLineCountPromise =
-      hideGeneratedLineCountStorage.getValue();
+/**
+ * Where GitHub shows a diff's totals. The chips replace GitHub's additions and deletions when the
+ * page shows them on their own, or go after `findContainer` when the totals sit inside a sentence.
+ */
+export type DiffPlacement =
+  | {
+      findAdditions(): HTMLElement | undefined;
+      findDeletions(): HTMLElement | undefined;
+    }
+  | {
+      findContainer(): HTMLElement | undefined;
+    };
+
+function findAnchor(placement: DiffPlacement): HTMLElement | undefined {
+  if ("findContainer" in placement) return placement.findContainer();
+  // GitHub omits the deletions total when a diff only adds lines, and the reverse.
+  return placement.findDeletions() ?? placement.findAdditions();
+}
+
+function findOriginalTotals(placement: DiffPlacement): HTMLElement[] {
+  if ("findContainer" in placement) return [];
+  return [placement.findAdditions(), placement.findDeletions()].filter(
+    (element) => element != null,
+  );
+}
+
+export type DiffComponent = (options: {
+  loadStats: () => Promise<RecalculateResult>;
+  filter: FileFilter;
+  /**
+   * Aborted when GitHub navigates to another diff. Removes the chips and shows GitHub's totals
+   * again.
+   */
+  signal: AbortSignal;
+}) => Promise<void>;
+
+export function createDiffComponent(placement: DiffPlacement): DiffComponent {
+  return async ({ loadStats, filter, signal }) => {
+    const anchor = findAnchor(placement);
+    if (anchor == null) return;
 
     const spinner = Spinner(GREY_COLOR);
     spinner.id = DIFF_COMPONENT_ID;
-    options.addSpinnerToPage(spinner);
-    const hideSpinner = () => {
-      spinner.style.display = "none";
-    };
-
-    // Wait for calculation and settings to load
+    anchor.after(spinner);
+    signal.addEventListener("abort", () => spinner.remove());
 
     try {
-      const [stats, hideGeneratedLineCount] = await Promise.all([
-        statsPromise,
-        hideGeneratedLineCountPromise,
-      ]);
+      const stats = await loadStats();
+      if (signal.aborted) return;
 
-      // Render new counts
+      const chips = CategoryChips({
+        categories: stats.categories,
+        onToggle: (categoryId) => {
+          if (filter.selected === categoryId) filter.clear();
+          else
+            filter.show(categoryId, stats.fileCategories).catch((err) => {
+              logger.debug("Failed to filter files:", err);
+            });
+          setSelectedChip(chips, filter.selected);
+        },
+      });
+      chips.id = DIFF_COMPONENT_ID;
+      setSelectedChip(chips, filter.selected);
 
-      const additions = options.getAdditionsElement();
-      if (additions)
-        additions.textContent = options.getAdditionsText(
-          stats.include.additions,
-        );
-
-      const deletions = options.getDeletionsElement();
-      if (deletions)
-        deletions.textContent = options.getDeletionsText(
-          stats.include.deletions,
-        );
-
-      if (!hideGeneratedLineCount) {
-        const generated = document.createElement("strong");
-        generated.id = DIFF_COMPONENT_ID;
-        generated.textContent =
-          " " + options.getGeneratedText(stats.exclude.changes);
-        generated.style.color = GREY_COLOR;
-        generated.classList.add(
-          ...[...(additions?.classList ?? [])].filter(
-            (className) => !className.toLowerCase().includes("fg"),
-          ),
-        );
-        const generatedAdditionsText = i18n.t("diffs.additionsSymbol", [
-          stats.exclude.additions,
-        ]);
-        const generatedDeletionsText = i18n.t("diffs.deletionsSymbol", [
-          stats.exclude.deletions,
-        ]);
-        generated.title = `${generatedAdditionsText} ${generatedDeletionsText}`;
-        spinner.replaceWith(generated);
-      } else {
-        hideSpinner();
-      }
+      const originalTotals = findOriginalTotals(placement);
+      originalTotals.forEach((element) => {
+        element.style.display = "none";
+      });
+      spinner.replaceWith(chips);
+      signal.addEventListener("abort", () => {
+        chips.remove();
+        originalTotals.forEach((element) => {
+          element.style.removeProperty("display");
+        });
+      });
     } catch (err) {
-      hideSpinner();
+      spinner.style.display = "none";
       logger.debug("Failed to calculate diff:", err);
     }
   };
