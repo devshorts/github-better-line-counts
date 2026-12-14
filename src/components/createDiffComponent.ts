@@ -16,9 +16,9 @@ export type DiffPlacement =
     };
 
 function findAnchor(placement: DiffPlacement): HTMLElement | undefined {
-  return "findContainer" in placement
-    ? placement.findContainer()
-    : placement.findDeletions();
+  if ("findContainer" in placement) return placement.findContainer();
+  // GitHub omits the deletions total when a diff only adds lines, and the reverse.
+  return placement.findDeletions() ?? placement.findAdditions();
 }
 
 function findOriginalTotals(placement: DiffPlacement): HTMLElement[] {
