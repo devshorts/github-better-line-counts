@@ -26,9 +26,9 @@ options:
     title: Categories
     description1: Sort changed files into categories with
     description2: minimatch
-    description3: glob patterns, one per line. A file belongs to the first category that matches it; patterns without a slash match the file name at any depth.
+    description3: glob patterns, one per line. Categories are checked top to bottom and a file belongs to the first one that matches; patterns without a slash match the file name at any depth. Chips appear on GitHub in this order.
     fallbackTitle: Everything else
-    fallbackDescription: Files that match no category.
+    fallbackDescription: Files that match none of the categories below.
     name: Name
     color: Color
     patterns: Patterns

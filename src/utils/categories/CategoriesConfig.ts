@@ -11,6 +11,10 @@ export const CATEGORY_COLORS = [
 
 export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 
+export function isCategoryColor(value: string): value is CategoryColor {
+  return (CATEGORY_COLORS as readonly string[]).includes(value);
+}
+
 export type CategoryId = string & { readonly __brand: "CategoryId" };
 
 export function toCategoryId(value: string): CategoryId {
@@ -87,6 +91,19 @@ export function createDefaultCategoriesConfig(
     ],
     fallback: { name: "core", color: "blue" },
   };
+}
+
+/**
+ * A short, stable fingerprint of a config, so cached counts belong to the config that produced
+ * them. FNV-1a over the JSON form.
+ */
+export function hashCategoriesConfig(config: CategoriesConfig): string {
+  let hash = 0x811c9dc5;
+  for (const char of JSON.stringify(config)) {
+    hash ^= char.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
 export function createCategory(

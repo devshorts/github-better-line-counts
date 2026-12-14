@@ -1,7 +1,15 @@
 <script lang="ts" vapor>
-import { CATEGORY_COLORS, type CategoryColor } from "@/utils/categories";
+import {
+  CATEGORY_COLORS,
+  isCategoryColor,
+  type CategoryColor,
+} from "@/utils/categories";
 
 const color = defineModel<CategoryColor>("color", { required: true });
+
+function onChange(value: string) {
+  if (isCategoryColor(value)) color.value = value;
+}
 
 const { t } = i18n;
 const labels: Record<CategoryColor, string> = {
@@ -21,9 +29,7 @@ const labels: Record<CategoryColor, string> = {
     <span class="text-sm font-medium">{{ t("options.categories.color") }}</span>
     <select
       class="input field color-select"
-      @change="
-        color = ($event.target as HTMLSelectElement).value as CategoryColor
-      "
+      @change="onChange(($event.target as HTMLSelectElement).value)"
     >
       <option
         v-for="option in CATEGORY_COLORS"

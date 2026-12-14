@@ -73,24 +73,6 @@ const { t } = i18n;
       </p>
     </div>
 
-    <CategoryItem
-      v-for="(category, index) in config.categories"
-      :key="category.id"
-      :category="category"
-      :can-move-up="index > 0"
-      :can-move-down="index < config.categories.length - 1"
-      @update:category="(next) => replaceAt(index, next)"
-      @move-up="move(index, -1)"
-      @move-down="move(index, 1)"
-      @remove="removeAt(index)"
-    />
-
-    <div>
-      <button class="btn neutral" type="button" @click="add">
-        {{ t("options.categories.add") }}
-      </button>
-    </div>
-
     <div class="fallback col gap-4 p-4">
       <div class="col gap-1">
         <p class="font-bold">{{ t("options.categories.fallbackTitle") }}</p>
@@ -116,6 +98,24 @@ const { t } = i18n;
           @update:color="(color) => updateFallback({ color })"
         />
       </div>
+    </div>
+
+    <CategoryItem
+      v-for="(category, index) in config.categories"
+      :key="category.id"
+      :category="category"
+      :can-move-up="index > 0"
+      :can-move-down="index < config.categories.length - 1"
+      @update:category="(next) => replaceAt(index, next)"
+      @move-up="move(index, -1)"
+      @move-down="move(index, 1)"
+      @remove="removeAt(index)"
+    />
+
+    <div>
+      <button class="btn neutral" type="button" @click="add">
+        {{ t("options.categories.add") }}
+      </button>
     </div>
   </div>
 </template>

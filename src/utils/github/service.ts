@@ -1,6 +1,7 @@
 import {
   FALLBACK_CATEGORY_ID,
   FileCategorizer,
+  hashCategoriesConfig,
   type CategoriesConfig,
   type CategoryColor,
   type CategoryId,
@@ -130,11 +131,13 @@ export function createGithubService(api: GithubApi): GithubService {
   function getCacheKey(
     currentRef: string,
     options: RecalculateOptions,
+    config: CategoriesConfig,
   ): string {
-    if (options.type === "compare") {
-      return `${options.commitRefs[0]}...${options.commitRefs[1]}`;
-    }
-    return currentRef;
+    const diffKey =
+      options.type === "compare"
+        ? `${options.commitRefs[0]}...${options.commitRefs[1]}`
+        : currentRef;
+    return `${hashCategoriesConfig(config)}:${diffKey}`;
   }
 
   return {
@@ -146,8 +149,11 @@ export function createGithubService(api: GithubApi): GithubService {
         return mountCached;
       }
 
-      const ref = await getCurrentCommit(options);
-      const cacheKey = getCacheKey(ref, options);
+      const [ref, config] = await Promise.all([
+        getCurrentCommit(options),
+        categoriesStorage.getValue(),
+      ]);
+      const cacheKey = getCacheKey(ref, options, config);
       const cached = await commitHashDiffsCache.get(cacheKey);
       if (cached) {
         logger.debug("[recalculateDiff] Using cached result");
@@ -158,10 +164,9 @@ export function createGithubService(api: GithubApi): GithubService {
       // 10s sleep for testing loading UI
       // await sleep(10e3);
 
-      const [gitAttributes, changedFiles, config] = await Promise.all([
+      const [gitAttributes, changedFiles] = await Promise.all([
         getGitAttributes({ ...options, ref }),
         getChangedFiles(options),
-        categoriesStorage.getValue(),
       ]);
       logger.debug(`Found ${changedFiles.length} files`);
 

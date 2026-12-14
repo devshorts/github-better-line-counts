@@ -4,7 +4,7 @@ import {
   legacyHideGeneratedLineCountStorage,
 } from "../storage";
 import { removeKeyValueCache } from "../cache";
-import { commitHashDiffsCache } from "../global-cache";
+import { LEGACY_DIFFS_CACHE_NAME } from "../global-cache";
 import { createDefaultCategoriesConfig } from "./CategoriesConfig";
 
 /**
@@ -20,13 +20,11 @@ export async function migrateLegacySettings(): Promise<void> {
     await categoriesStorage.setValue(
       createDefaultCategoriesConfig(legacyLists.all),
     );
-    // Content scripts may have cached counts computed with the default categories meanwhile
-    await commitHashDiffsCache.clear();
   }
 
   await Promise.all([
     legacyCustomListsStorage.removeValue(),
     legacyHideGeneratedLineCountStorage.removeValue(),
-    removeKeyValueCache("commit-hash-diffs"),
+    removeKeyValueCache(LEGACY_DIFFS_CACHE_NAME),
   ]);
 }

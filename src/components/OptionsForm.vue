@@ -20,9 +20,6 @@ const reset = () => {
 const save = async () => {
   await githubPatStorage.setValue(githubPat.value);
   await categoriesStorage.setValue(toRaw(categoriesConfig.value));
-
-  // Cached counts were computed with the old categories
-  await commitHashDiffsCache.clear();
 };
 
 const hasChanges = computed(
