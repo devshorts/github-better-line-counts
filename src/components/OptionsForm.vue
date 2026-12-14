@@ -19,7 +19,12 @@ const reset = () => {
 };
 const save = async () => {
   await githubPatStorage.setValue(githubPat.value);
-  await categoriesStorage.setValue(toRaw(categoriesConfig.value));
+  // Only write categories the user edited, so saving the token never replaces stored categories
+  // that failed to parse and are shown as defaults.
+  if (
+    !isDeepEqual(toRaw(categoriesConfig.value), toRaw(props.categoriesConfig))
+  )
+    await categoriesStorage.setValue(toRaw(categoriesConfig.value));
 };
 
 const hasChanges = computed(

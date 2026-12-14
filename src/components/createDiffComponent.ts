@@ -32,7 +32,8 @@ export type DiffComponent = (options: {
   loadStats: () => Promise<RecalculateResult>;
   filter: FileFilter;
   /**
-   * Aborted when GitHub navigates to another diff before the counts load.
+   * Aborted when GitHub navigates to another diff. Removes the chips and shows GitHub's totals
+   * again.
    */
   signal: AbortSignal;
 }) => Promise<void>;
@@ -45,28 +46,37 @@ export function createDiffComponent(placement: DiffPlacement): DiffComponent {
     const spinner = Spinner(GREY_COLOR);
     spinner.id = DIFF_COMPONENT_ID;
     anchor.after(spinner);
+    signal.addEventListener("abort", () => spinner.remove());
 
     try {
       const stats = await loadStats();
-      if (signal.aborted) {
-        spinner.remove();
-        return;
-      }
+      if (signal.aborted) return;
+
       const chips = CategoryChips({
         categories: stats.categories,
         onToggle: (categoryId) => {
           if (filter.selected === categoryId) filter.clear();
-          else void filter.show(categoryId, stats.fileCategories);
+          else
+            filter.show(categoryId, stats.fileCategories).catch((err) => {
+              logger.debug("Failed to filter files:", err);
+            });
           setSelectedChip(chips, filter.selected);
         },
       });
       chips.id = DIFF_COMPONENT_ID;
       setSelectedChip(chips, filter.selected);
 
-      findOriginalTotals(placement).forEach((element) => {
+      const originalTotals = findOriginalTotals(placement);
+      originalTotals.forEach((element) => {
         element.style.display = "none";
       });
       spinner.replaceWith(chips);
+      signal.addEventListener("abort", () => {
+        chips.remove();
+        originalTotals.forEach((element) => {
+          element.style.removeProperty("display");
+        });
+      });
     } catch (err) {
       spinner.style.display = "none";
       logger.debug("Failed to calculate diff:", err);

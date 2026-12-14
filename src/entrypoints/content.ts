@@ -1,9 +1,6 @@
-import type { ContentScriptContext } from "wxt/utils/content-script-context";
 import type { DiffComponent } from "@/components/createDiffComponent";
 import { FileFilter } from "@/components/FileFilter";
 import type { RecalculateOptions } from "@/utils/github";
-
-const MOUNT_WINDOW = 10 * SECOND;
 
 export default defineContentScript({
   matches: ["*://*.github.com/*"],
@@ -12,7 +9,8 @@ export default defineContentScript({
   main(ctx) {
     const filter = new FileFilter(document);
     let page = getCurrentPage();
-    let mountController = startMount(ctx, page, filter);
+    let mountController = startMount(page, filter);
+    ctx.onInvalidated(() => mountController.abort());
 
     // GitHub navigates between pages without reloading, so remount when the diff being viewed
     // changes. Switching tabs within one PR keeps the same page key and the current filter.
@@ -22,10 +20,9 @@ export default defineContentScript({
 
       mountController.abort();
       filter.clear();
-      document.getElementById(DIFF_COMPONENT_ID)?.remove();
 
       page = next;
-      mountController = startMount(ctx, page, filter);
+      mountController = startMount(page, filter);
     });
   },
 });
@@ -38,22 +35,32 @@ interface CurrentPage {
 }
 
 /**
- * GitHub renders the header after `document_end`, so retry once a second for a few seconds.
+ * GitHub renders the header at an unpredictable time after `document_end` and re-renders it when
+ * switching PR tabs, which drops the chips. Keep the chips mounted for as long as the page is
+ * open, checking at most once per frame after the DOM changes.
  */
 function startMount(
-  ctx: ContentScriptContext,
   page: CurrentPage | undefined,
   filter: FileFilter,
 ): AbortController {
   const controller = new AbortController();
   if (page == null) return controller;
 
-  const tryMount = () => mountChips(page, filter, controller.signal);
+  let frame: number | undefined;
+  const tryMount = () => {
+    frame = undefined;
+    mountChips(page, filter, controller.signal);
+  };
+  const observer = new MutationObserver(() => {
+    frame ??= requestAnimationFrame(tryMount);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  controller.signal.addEventListener("abort", () => {
+    observer.disconnect();
+    if (frame != null) cancelAnimationFrame(frame);
+  });
+
   tryMount();
-  const loop = ctx.setInterval(tryMount, SECOND);
-  const stop = () => clearInterval(loop);
-  ctx.setTimeout(stop, MOUNT_WINDOW);
-  controller.signal.addEventListener("abort", stop);
   return controller;
 }
 
@@ -73,7 +80,9 @@ function mountChips(
     return diff;
   };
 
-  void getComponent(recalculate)({ loadStats, filter, signal });
+  getComponent(recalculate)({ loadStats, filter, signal }).catch((err) => {
+    logger.debug("Failed to mount line counts:", err);
+  });
 }
 
 function getComponent(recalculate: RecalculateOptions): DiffComponent {
