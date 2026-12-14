@@ -1,6 +1,6 @@
 import type { DiffComponent } from "@/components/createDiffComponent";
 import { FileFilter } from "@/components/FileFilter";
-import type { RecalculateOptions } from "@/utils/github";
+import type { RecalculateOptions, RecalculateResult } from "@/utils/github";
 
 export default defineContentScript({
   matches: ["*://*.github.com/*"],
@@ -46,10 +46,11 @@ function startMount(
   const controller = new AbortController();
   if (page == null) return controller;
 
+  const loadStats = createStatsLoader(page.recalculate);
   let frame: number | undefined;
   const tryMount = () => {
     frame = undefined;
-    mountChips(page, filter, controller.signal);
+    mountChips({ page, filter, loadStats, signal: controller.signal });
   };
   const observer = new MutationObserver(() => {
     frame ??= requestAnimationFrame(tryMount);
@@ -64,23 +65,36 @@ function startMount(
   return controller;
 }
 
-function mountChips(
-  page: CurrentPage,
-  filter: FileFilter,
-  signal: AbortSignal,
-) {
+/**
+ * One request per page, shared by every remount, so a re-render while counts load does not start
+ * another calculation.
+ */
+function createStatsLoader(
+  recalculate: RecalculateOptions,
+): () => Promise<RecalculateResult> {
+  let stats: Promise<RecalculateResult> | undefined;
+  return () => {
+    stats ??= (async () => {
+      const start = Date.now();
+      const diff = await githubProxy.recalculateDiff(recalculate);
+      logger.debug("Diff:", diff);
+      logger.debug(`Diff calculated in ${Date.now() - start}ms`);
+      return diff;
+    })();
+    return stats;
+  };
+}
+
+function mountChips(options: {
+  page: CurrentPage;
+  filter: FileFilter;
+  loadStats: () => Promise<RecalculateResult>;
+  signal: AbortSignal;
+}) {
+  const { page, filter, loadStats, signal } = options;
   if (signal.aborted || document.getElementById(DIFF_COMPONENT_ID)) return;
 
-  const { recalculate } = page;
-  const loadStats = async () => {
-    const start = Date.now();
-    const diff = await githubProxy.recalculateDiff(recalculate);
-    logger.debug("Diff:", diff);
-    logger.debug(`Diff calculated in ${Date.now() - start}ms`);
-    return diff;
-  };
-
-  getComponent(recalculate)({ loadStats, filter, signal }).catch((err) => {
+  getComponent(page.recalculate)({ loadStats, filter, signal }).catch((err) => {
     logger.debug("Failed to mount line counts:", err);
   });
 }
