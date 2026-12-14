@@ -1,5 +1,5 @@
 export function getCurrentRef(
-  window: Pick<Window, "location"> = globalThis.window,
+  window: { location: Pick<Location, "pathname"> } = globalThis.window,
 ): string | undefined {
   const [_, ref] =
     window.location.pathname.match(/\/commit\/(\S+?)(\/|$)/) ?? [];

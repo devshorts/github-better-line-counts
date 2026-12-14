@@ -14,8 +14,10 @@ export default defineContentScript({
 
     // GitHub navigates between pages without reloading, so remount when the diff being viewed
     // changes. Switching tabs within one PR keeps the same page key and the current filter.
-    ctx.addEventListener(window, "wxt:locationchange", () => {
-      const next = getCurrentPage();
+    // Read the event's URL: WXT fires it from the Navigation API's "navigate" event, before
+    // `location` has changed.
+    ctx.addEventListener(window, "wxt:locationchange", ({ newUrl }) => {
+      const next = getCurrentPage(newUrl);
       if (next?.key === page?.key) return;
 
       mountController.abort();
@@ -110,18 +112,21 @@ function getComponent(recalculate: RecalculateOptions): DiffComponent {
   }
 }
 
-function getCurrentPage(): CurrentPage | undefined {
-  const repo = getCurrentRepo();
-  const owner = getCurrentOwner();
+function getCurrentPage(
+  url: Pick<URL, "pathname"> = location,
+): CurrentPage | undefined {
+  const page = { location: url };
+  const repo = getCurrentRepo(page);
+  const owner = getCurrentOwner(page);
   if (!repo || !owner) return undefined;
 
-  const pr = getCurrentPr();
+  const pr = getCurrentPr(page);
   if (pr) return createPage({ type: "pr", owner, repo, pr });
 
-  const ref = getCurrentRef();
+  const ref = getCurrentRef(page);
   if (ref) return createPage({ type: "commit", owner, repo, ref });
 
-  const commitRefs = getCurrentCompare();
+  const commitRefs = getCurrentCompare(page);
   if (commitRefs)
     return createPage({ type: "compare", owner, repo, commitRefs });
 
