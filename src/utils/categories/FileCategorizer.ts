@@ -4,10 +4,11 @@ import {
   FALLBACK_CATEGORY_ID,
   type CategoriesConfig,
   type CategoryDefinition,
+  type CategoryId,
 } from "./CategoriesConfig";
 
 interface CompiledCategory {
-  id: string;
+  id: CategoryId;
   globs: string[];
   matchLinguistGenerated: boolean;
 }
@@ -25,7 +26,7 @@ export class FileCategorizer {
     this.compiled = config.categories.map(compileCategory);
   }
 
-  categorize(filename: string): string {
+  categorize(filename: string): CategoryId {
     const isLinguistGenerated = this.isLinguistGenerated(filename);
     const match = this.compiled.find(
       (category) =>

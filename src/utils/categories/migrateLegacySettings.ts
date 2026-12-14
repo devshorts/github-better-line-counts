@@ -3,9 +3,9 @@ import {
   legacyCustomListsStorage,
   legacyHideGeneratedLineCountStorage,
 } from "../storage";
+import { removeKeyValueCache } from "../cache";
+import { commitHashDiffsCache } from "../global-cache";
 import { createDefaultCategoriesConfig } from "./CategoriesConfig";
-
-const LEGACY_DIFF_CACHE_KEY = "local:@cache/commit-hash-diffs";
 
 /**
  * Seed the "generated" category from the pre-category custom list, then drop the legacy keys.
@@ -20,11 +20,13 @@ export async function migrateLegacySettings(): Promise<void> {
     await categoriesStorage.setValue(
       createDefaultCategoriesConfig(legacyLists.all),
     );
+    // Content scripts may have cached counts computed with the default categories meanwhile
+    await commitHashDiffsCache.clear();
   }
 
   await Promise.all([
     legacyCustomListsStorage.removeValue(),
     legacyHideGeneratedLineCountStorage.removeValue(),
-    storage.removeItem(LEGACY_DIFF_CACHE_KEY),
+    removeKeyValueCache("commit-hash-diffs"),
   ]);
 }

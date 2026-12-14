@@ -3,6 +3,7 @@ import {
   FileCategorizer,
   type CategoriesConfig,
   type CategoryColor,
+  type CategoryId,
 } from "../categories";
 import { GitAttributes } from "../gitattributes";
 import { categoriesStorage } from "../storage";
@@ -106,7 +107,7 @@ export function createGithubService(api: GithubApi): GithubService {
   function summarizeCategories(
     config: CategoriesConfig,
     files: DiffEntry[],
-    fileCategories: Record<string, string>,
+    fileCategories: Record<string, CategoryId>,
   ): CategoryStats[] {
     const definitions = [
       { id: FALLBACK_CATEGORY_ID, ...config.fallback },
@@ -228,11 +229,11 @@ export interface RecalculateResult {
   /**
    * Category ID for each changed file, keyed by path.
    */
-  fileCategories: Record<string, string>;
+  fileCategories: Record<string, CategoryId>;
 }
 
 export interface CategoryStats {
-  id: string;
+  id: CategoryId;
   name: string;
   color: CategoryColor;
   files: number;

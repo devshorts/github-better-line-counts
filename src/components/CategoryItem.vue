@@ -26,13 +26,13 @@ const { t } = i18n;
 
 <template>
   <div class="category col gap-4 p-4">
-    <div class="row gap-4 items-end">
+    <div class="row gap-4">
       <label class="col gap-1 flex-1">
         <span class="text-sm font-medium">{{
           t("options.categories.name")
         }}</span>
         <input
-          class="input"
+          class="input field"
           :value="category.name"
           @input="update({ name: ($event.target as HTMLInputElement).value })"
         />
@@ -41,27 +41,6 @@ const { t } = i18n;
         :color="category.color"
         @update:color="(color) => update({ color })"
       />
-      <div class="row gap-2">
-        <button
-          class="btn neutral"
-          type="button"
-          :disabled="!canMoveUp"
-          @click="emits('moveUp')"
-        >
-          {{ t("options.categories.moveUp") }}
-        </button>
-        <button
-          class="btn neutral"
-          type="button"
-          :disabled="!canMoveDown"
-          @click="emits('moveDown')"
-        >
-          {{ t("options.categories.moveDown") }}
-        </button>
-        <button class="btn red" type="button" @click="emits('remove')">
-          {{ t("options.categories.remove") }}
-        </button>
-      </div>
     </div>
 
     <label class="col gap-1">
@@ -69,7 +48,7 @@ const { t } = i18n;
         t("options.categories.patterns")
       }}</span>
       <textarea
-        class="input font-mono"
+        class="input field font-mono"
         :placeholder="t('options.categories.patternsPlaceholder')"
         :value="category.patterns"
         @input="
@@ -89,8 +68,32 @@ const { t } = i18n;
           })
         "
       />
-      <span>{{ t("options.categories.matchLinguistGenerated") }}</span>
+      <span class="flex-1 text-sm">{{
+        t("options.categories.matchLinguistGenerated")
+      }}</span>
     </label>
+
+    <div class="row gap-2">
+      <button
+        class="btn neutral"
+        type="button"
+        :disabled="!canMoveUp"
+        @click="emits('moveUp')"
+      >
+        {{ t("options.categories.moveUp") }}
+      </button>
+      <button
+        class="btn neutral"
+        type="button"
+        :disabled="!canMoveDown"
+        @click="emits('moveDown')"
+      >
+        {{ t("options.categories.moveDown") }}
+      </button>
+      <button class="btn red ml-auto" type="button" @click="emits('remove')">
+        {{ t("options.categories.remove") }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -99,8 +102,8 @@ const { t } = i18n;
   border: 1px solid var(--c-neutral);
   border-radius: calc(2 * var(--spacing));
 }
-.items-end {
-  align-items: flex-end;
+.ml-auto {
+  margin-left: auto;
 }
 textarea {
   resize: vertical;

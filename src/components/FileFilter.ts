@@ -1,4 +1,8 @@
-import { getFullyHiddenDirs, getHiddenPaths } from "@/utils/categories";
+import {
+  getFullyHiddenDirs,
+  getHiddenPaths,
+  type CategoryId,
+} from "@/utils/categories";
 
 const STYLE_ELEMENT_ID = "github-better-line-counts-filter";
 
@@ -8,17 +12,17 @@ const STYLE_ELEMENT_ID = "github-better-line-counts-filter";
  */
 export class FileFilter {
   private readonly hashes = new Map<string, Promise<string>>();
-  private selectedCategoryId: string | undefined;
+  private selectedCategoryId: CategoryId | undefined;
 
   constructor(private readonly document: Document) {}
 
-  get selected(): string | undefined {
+  get selected(): CategoryId | undefined {
     return this.selectedCategoryId;
   }
 
   async show(
-    categoryId: string,
-    fileCategories: Record<string, string>,
+    categoryId: CategoryId,
+    fileCategories: Record<string, CategoryId>,
   ): Promise<void> {
     this.selectedCategoryId = categoryId;
     const hiddenPaths = getHiddenPaths(fileCategories, categoryId);
@@ -87,9 +91,5 @@ export class FileFilter {
 }
 
 function treeItemSelector(path: string): string {
-  return `li[role="treeitem"][id="${escapeCssString(path)}"]`;
-}
-
-function escapeCssString(value: string): string {
-  return value.replace(/["\\]/g, "\\$&");
+  return `li[role="treeitem"]#${CSS.escape(path)}`;
 }

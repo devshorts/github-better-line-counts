@@ -1,5 +1,9 @@
 import "./CategoryChips.css";
-import { FALLBACK_CATEGORY_ID, type CategoryColor } from "@/utils/categories";
+import {
+  FALLBACK_CATEGORY_ID,
+  type CategoryColor,
+  type CategoryId,
+} from "@/utils/categories";
 import type { CategoryStats } from "@/utils/github";
 
 const COLOR_VARS: Record<CategoryColor, string> = {
@@ -18,7 +22,7 @@ const COLOR_VARS: Record<CategoryColor, string> = {
  */
 export function CategoryChips(options: {
   categories: CategoryStats[];
-  onToggle: (categoryId: string) => void;
+  onToggle: (categoryId: CategoryId) => void;
 }): HTMLElement {
   const root = document.createElement("span");
   root.classList.add("github-better-line-counts-chips");
@@ -40,7 +44,7 @@ export function CategoryChips(options: {
 
 export function setSelectedChip(
   chips: HTMLElement,
-  categoryId: string | undefined,
+  categoryId: CategoryId | undefined,
 ): void {
   chips
     .querySelectorAll<HTMLButtonElement>("button[data-category-id]")

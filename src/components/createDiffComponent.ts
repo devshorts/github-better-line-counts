@@ -16,10 +16,14 @@ export interface DiffPlacement {
 export type DiffComponent = (options: {
   loadStats: () => Promise<RecalculateResult>;
   filter: FileFilter;
+  /**
+   * Aborted when GitHub navigates to another diff before the counts load.
+   */
+  signal: AbortSignal;
 }) => Promise<void>;
 
 export function createDiffComponent(placement: DiffPlacement): DiffComponent {
-  return async ({ loadStats, filter }) => {
+  return async ({ loadStats, filter, signal }) => {
     const anchor = placement.findAnchor();
     if (anchor == null) return;
 
@@ -29,6 +33,10 @@ export function createDiffComponent(placement: DiffPlacement): DiffComponent {
 
     try {
       const stats = await loadStats();
+      if (signal.aborted) {
+        spinner.remove();
+        return;
+      }
       const chips = CategoryChips({
         categories: stats.categories,
         onToggle: (categoryId) => {

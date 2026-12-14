@@ -1,9 +1,11 @@
+import type { CategoryId } from "./CategoriesConfig";
+
 /**
  * Files to hide when only `selectedCategoryId` should be visible.
  */
 export function getHiddenPaths(
-  fileCategories: Record<string, string>,
-  selectedCategoryId: string,
+  fileCategories: Record<string, CategoryId>,
+  selectedCategoryId: CategoryId,
 ): string[] {
   return Object.entries(fileCategories)
     .filter(([, categoryId]) => categoryId !== selectedCategoryId)

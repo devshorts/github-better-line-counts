@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { toCategoryId } from "../CategoriesConfig";
 import { getFullyHiddenDirs, getHiddenPaths } from "../fileVisibility";
 
 describe("getHiddenPaths", () => {
   it("returns every file outside the selected category", () => {
     const fileCategories = {
-      "src/a.ts": "fallback",
-      "src/__tests__/a.test.ts": "tests",
-      "bun.lock": "generated",
+      "src/a.ts": toCategoryId("fallback"),
+      "src/__tests__/a.test.ts": toCategoryId("tests"),
+      "bun.lock": toCategoryId("generated"),
     };
 
-    expect(getHiddenPaths(fileCategories, "tests")).toEqual([
+    expect(getHiddenPaths(fileCategories, toCategoryId("tests"))).toEqual([
       "src/a.ts",
       "bun.lock",
     ]);

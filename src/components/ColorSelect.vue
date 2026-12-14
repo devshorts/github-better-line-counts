@@ -20,15 +20,25 @@ const labels: Record<CategoryColor, string> = {
   <label class="col gap-1">
     <span class="text-sm font-medium">{{ t("options.categories.color") }}</span>
     <select
-      class="input"
-      :value="color"
+      class="input field color-select"
       @change="
         color = ($event.target as HTMLSelectElement).value as CategoryColor
       "
     >
-      <option v-for="option in CATEGORY_COLORS" :key="option" :value="option">
+      <option
+        v-for="option in CATEGORY_COLORS"
+        :key="option"
+        :value="option"
+        :selected="option === color"
+      >
         {{ labels[option] }}
       </option>
     </select>
   </label>
 </template>
+
+<style scoped>
+.color-select {
+  width: 7rem;
+}
+</style>

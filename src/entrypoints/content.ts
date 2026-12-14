@@ -1,4 +1,5 @@
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
+import type { DiffComponent } from "@/components/createDiffComponent";
 import { FileFilter } from "@/components/FileFilter";
 import type { RecalculateOptions } from "@/utils/github";
 
@@ -11,19 +12,20 @@ export default defineContentScript({
   main(ctx) {
     const filter = new FileFilter(document);
     let page = getCurrentPage();
-
-    const mount = () => watchForMountPoint(ctx, () => mountChips(page, filter));
-    mount();
+    let mountController = startMount(ctx, page, filter);
 
     // GitHub navigates between pages without reloading, so remount when the diff being viewed
     // changes. Switching tabs within one PR keeps the same page key and the current filter.
     ctx.addEventListener(window, "wxt:locationchange", () => {
       const next = getCurrentPage();
       if (next?.key === page?.key) return;
-      page = next;
+
+      mountController.abort();
       filter.clear();
       document.getElementById(DIFF_COMPONENT_ID)?.remove();
-      mount();
+
+      page = next;
+      mountController = startMount(ctx, page, filter);
     });
   },
 });
@@ -38,22 +40,51 @@ interface CurrentPage {
 /**
  * GitHub renders the header after `document_end`, so retry once a second for a few seconds.
  */
-function watchForMountPoint(ctx: ContentScriptContext, tryMount: () => void) {
+function startMount(
+  ctx: ContentScriptContext,
+  page: CurrentPage | undefined,
+  filter: FileFilter,
+): AbortController {
+  const controller = new AbortController();
+  if (page == null) return controller;
+
+  const tryMount = () => mountChips(page, filter, controller.signal);
   tryMount();
   const loop = ctx.setInterval(tryMount, SECOND);
-  ctx.setTimeout(() => clearInterval(loop), MOUNT_WINDOW);
+  const stop = () => clearInterval(loop);
+  ctx.setTimeout(stop, MOUNT_WINDOW);
+  controller.signal.addEventListener("abort", stop);
+  return controller;
 }
 
-function mountChips(page: CurrentPage | undefined, filter: FileFilter) {
-  if (page == null) return;
+function mountChips(
+  page: CurrentPage,
+  filter: FileFilter,
+  signal: AbortSignal,
+) {
+  if (signal.aborted || document.getElementById(DIFF_COMPONENT_ID)) return;
+
   const { recalculate } = page;
-  const component =
-    recalculate.type === "pr"
-      ? PrDiff
-      : recalculate.type === "commit"
-        ? CommitDiff
-        : CompareDiff;
-  replaceCount({ recalculate, component, filter });
+  const loadStats = async () => {
+    const start = Date.now();
+    const diff = await githubProxy.recalculateDiff(recalculate);
+    logger.debug("Diff:", diff);
+    logger.debug(`Diff calculated in ${Date.now() - start}ms`);
+    return diff;
+  };
+
+  void getComponent(recalculate)({ loadStats, filter, signal });
+}
+
+function getComponent(recalculate: RecalculateOptions): DiffComponent {
+  switch (recalculate.type) {
+    case "pr":
+      return PrDiff;
+    case "commit":
+      return CommitDiff;
+    case "compare":
+      return CompareDiff;
+  }
 }
 
 function getCurrentPage(): CurrentPage | undefined {

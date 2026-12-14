@@ -1,6 +1,7 @@
 <script lang="ts" vapor>
 import {
   createCategory,
+  toCategoryId,
   type CategoriesConfig,
   type CategoryDefinition,
   type FallbackCategory,
@@ -40,7 +41,10 @@ function removeAt(index: number) {
 
 function add() {
   const existing = config.value.categories;
-  setCategories([...existing, createCategory(crypto.randomUUID(), existing)]);
+  setCategories([
+    ...existing,
+    createCategory(toCategoryId(crypto.randomUUID()), existing),
+  ]);
 }
 
 function updateFallback(patch: Partial<FallbackCategory>) {
@@ -98,7 +102,7 @@ const { t } = i18n;
             t("options.categories.name")
           }}</span>
           <input
-            class="input"
+            class="input field"
             :value="config.fallback.name"
             @input="
               updateFallback({

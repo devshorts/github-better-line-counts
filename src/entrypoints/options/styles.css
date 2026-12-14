@@ -114,6 +114,14 @@ body > form > :last-child {
   font-size: calc(4 * var(--spacing));
 }
 
+.field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(2 * var(--spacing)) calc(3 * var(--spacing));
+  border-radius: calc(1 * var(--spacing));
+  font-size: calc(3.5 * var(--spacing));
+}
+
 .link {
   text-decoration: underline;
   color: var(--c-blue);

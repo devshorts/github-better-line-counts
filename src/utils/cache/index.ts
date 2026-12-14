@@ -1,1 +1,4 @@
-export { createKeyValueCache } from "./createKeyValueCache";
+export {
+  createKeyValueCache,
+  removeKeyValueCache,
+} from "./createKeyValueCache";

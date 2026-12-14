@@ -11,11 +11,17 @@ export const CATEGORY_COLORS = [
 
 export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 
+export type CategoryId = string & { readonly __brand: "CategoryId" };
+
+export function toCategoryId(value: string): CategoryId {
+  return value as CategoryId;
+}
+
 /**
  * A user-defined bucket of files, matched by minimatch globs.
  */
 export interface CategoryDefinition {
-  id: string;
+  id: CategoryId;
   name: string;
   color: CategoryColor;
   /**
@@ -46,7 +52,7 @@ export interface CategoriesConfig {
   fallback: FallbackCategory;
 }
 
-export const FALLBACK_CATEGORY_ID = "fallback";
+export const FALLBACK_CATEGORY_ID = toCategoryId("fallback");
 
 export const DEFAULT_GENERATED_PATTERNS = `*.lock
 *.lock.*
@@ -65,14 +71,14 @@ export function createDefaultCategoriesConfig(
   return {
     categories: [
       {
-        id: "generated",
+        id: toCategoryId("generated"),
         name: "generated",
         color: "gray",
         patterns: generatedPatterns,
         matchLinguistGenerated: true,
       },
       {
-        id: "tests",
+        id: toCategoryId("tests"),
         name: "tests",
         color: "orange",
         patterns: DEFAULT_TEST_PATTERNS,
@@ -84,7 +90,7 @@ export function createDefaultCategoriesConfig(
 }
 
 export function createCategory(
-  id: string,
+  id: CategoryId,
   existing: CategoryDefinition[],
 ): CategoryDefinition {
   const usedColors = new Set(existing.map((category) => category.color));

@@ -3,6 +3,7 @@ import { GitAttributes } from "../../gitattributes";
 import {
   FALLBACK_CATEGORY_ID,
   createDefaultCategoriesConfig,
+  toCategoryId,
   type CategoriesConfig,
 } from "../CategoriesConfig";
 import { FileCategorizer, parsePatterns } from "../FileCategorizer";
@@ -41,14 +42,14 @@ describe("FileCategorizer", () => {
     const config: CategoriesConfig = {
       categories: [
         {
-          id: "docs",
+          id: toCategoryId("docs"),
           name: "docs",
           color: "purple",
           patterns: "*.md",
           matchLinguistGenerated: false,
         },
         {
-          id: "generated",
+          id: toCategoryId("generated"),
           name: "generated",
           color: "gray",
           patterns: "",
