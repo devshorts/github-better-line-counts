@@ -1,5 +1,11 @@
-import { minimatch } from "minimatch";
+import {
+  FALLBACK_CATEGORY_ID,
+  FileCategorizer,
+  type CategoriesConfig,
+  type CategoryColor,
+} from "../categories";
 import { GitAttributes } from "../gitattributes";
+import { categoriesStorage } from "../storage";
 import type { GithubApi } from "./api";
 import type { DiffEntry, User } from "./types";
 
@@ -31,18 +37,6 @@ export function createGithubService(api: GithubApi): GithubService {
     logger.debug(gitAttributes.text);
     logger.debug(gitAttributes.ast);
     return gitAttributes;
-  }
-
-  async function getPatternsFromSettings(): Promise<
-    Array<{ source: string; pattern: string }>
-  > {
-    const res = await customListsStorage.getValue();
-
-    const { all } = res;
-    return all.split("\n").map((line) => ({
-      pattern: line,
-      source: "Options: All Repos",
-    }));
   }
 
   /**
@@ -109,6 +103,29 @@ export function createGithubService(api: GithubApi): GithubService {
     throw Error(`Not implemented: getChangedFiles(${JSON.stringify(options)})`);
   }
 
+  function summarizeCategories(
+    config: CategoriesConfig,
+    files: DiffEntry[],
+    fileCategories: Record<string, string>,
+  ): CategoryStats[] {
+    const definitions = [
+      { id: FALLBACK_CATEGORY_ID, ...config.fallback },
+      ...config.categories,
+    ];
+    return definitions.map(({ id, name, color }) => {
+      const categoryFiles = files.filter(
+        (file) => fileCategories[file.filename] === id,
+      );
+      return {
+        id,
+        name,
+        color,
+        files: categoryFiles.length,
+        summary: calculateDiffForFiles(categoryFiles),
+      };
+    });
+  }
+
   function getCacheKey(
     currentRef: string,
     options: RecalculateOptions,
@@ -140,43 +157,26 @@ export function createGithubService(api: GithubApi): GithubService {
       // 10s sleep for testing loading UI
       // await sleep(10e3);
 
-      const [gitAttributes, changedFiles, settingsPatterns] = await Promise.all(
-        [
-          getGitAttributes({ ...options, ref }),
-          getChangedFiles(options),
-          getPatternsFromSettings(),
-        ],
-      );
+      const [gitAttributes, changedFiles, config] = await Promise.all([
+        getGitAttributes({ ...options, ref }),
+        getChangedFiles(options),
+        categoriesStorage.getValue(),
+      ]);
       logger.debug(`Found ${changedFiles.length} files`);
 
-      const include: DiffEntry[] = [];
-      const exclude: DiffEntry[] = [];
-      changedFiles.forEach((diff) => {
-        const gitAttributesEval = gitAttributes?.evaluate(diff.filename);
-        const matchingSettings = settingsPatterns.filter(({ pattern }) =>
-          minimatch(diff.filename, pattern),
-        );
-        const isGitAttributesGenerated =
-          !!gitAttributesEval?.attributes["linguist-generated"];
-        const isSettingsGenerated = matchingSettings.length > 0;
-        const isGenerated = isGitAttributesGenerated || isSettingsGenerated;
-
-        logger.debug("Is generated?", diff.filename, {
-          isGitAttributesGenerated,
-          isSettingsGenerated,
-          isGenerated,
-        });
-        logger.debug("Git attributes evaluation:", gitAttributesEval);
-        logger.debug("Matched settings:", isSettingsGenerated);
-
-        if (isGenerated) exclude.push(diff);
-        else include.push(diff);
-      });
+      const categorizer = new FileCategorizer(config, gitAttributes);
+      const fileCategories = Object.fromEntries(
+        changedFiles.map((diff) => [
+          diff.filename,
+          categorizer.categorize(diff.filename),
+        ]),
+      );
+      logger.debug("File categories:", fileCategories);
 
       const result: RecalculateResult = {
         all: calculateDiffForFiles(changedFiles),
-        exclude: calculateDiffForFiles(exclude),
-        include: calculateDiffForFiles(include),
+        categories: summarizeCategories(config, changedFiles, fileCategories),
+        fileCategories,
       };
       await commitHashDiffsCache.set(cacheKey, result, 2 * HOUR);
 
@@ -221,8 +221,22 @@ export interface RecalculateCompareOptions {
 
 export interface RecalculateResult {
   all: DiffSummary;
-  include: DiffSummary;
-  exclude: DiffSummary;
+  /**
+   * The fallback category first, then the configured categories in priority order.
+   */
+  categories: CategoryStats[];
+  /**
+   * Category ID for each changed file, keyed by path.
+   */
+  fileCategories: Record<string, string>;
+}
+
+export interface CategoryStats {
+  id: string;
+  name: string;
+  color: CategoryColor;
+  files: number;
+  summary: DiffSummary;
 }
 
 export interface DiffSummary {

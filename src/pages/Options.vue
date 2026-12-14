@@ -2,18 +2,14 @@
 import OptionsForm from "@/components/OptionsForm.vue";
 import useStorageValue from "@/composables/useStorageValue";
 
-const hideGeneratedLineCount = useStorageValue(hideGeneratedLineCountStorage);
 const githubPat = useStorageValue(githubPatStorage);
-const customLists = useStorageValue(customListsStorage);
+const categoriesConfig = useStorageValue(categoriesStorage);
 </script>
 
 <template>
   <OptionsForm
-    v-if="
-      hideGeneratedLineCount != null && githubPat != null && customLists != null
-    "
-    :hideGeneratedLineCount
+    v-if="githubPat != null && categoriesConfig != null"
     :githubPat
-    :customLists
+    :categoriesConfig
   />
 </template>

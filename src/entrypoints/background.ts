@@ -1,5 +1,6 @@
 import { createGithubApi, createGithubService } from "@/utils/github";
 import { registerService } from "@webext-core/proxy-service";
+import { migrateLegacySettings } from "@/utils/categories/migrateLegacySettings";
 
 export default defineBackground({
   type: "module",
@@ -11,6 +12,9 @@ export default defineBackground({
     browser.runtime.onInstalled.addListener(async ({ reason }) => {
       if (reason === "install") {
         void browser.runtime.openOptionsPage();
+      }
+      if (reason === "update") {
+        await migrateLegacySettings();
       }
     });
   },

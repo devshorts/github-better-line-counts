@@ -184,6 +184,9 @@ body > form > :last-child {
 .row {
   display: flex;
 }
+.gap-1 {
+  gap: calc(1 * var(--spacing));
+}
 .gap-2 {
   gap: calc(2 * var(--spacing));
 }
