@@ -55,6 +55,31 @@ describe("parseCategoriesConfig", () => {
         categories: [{ id: "x", name: "x", color: "blue" }],
       },
     ],
+    [
+      "duplicate category ids",
+      {
+        ...createDefaultCategoriesConfig(),
+        categories: [
+          ...createDefaultCategoriesConfig().categories,
+          createDefaultCategoriesConfig().categories[0],
+        ],
+      },
+    ],
+    [
+      "a category using the fallback id",
+      {
+        ...createDefaultCategoriesConfig(),
+        categories: [
+          {
+            id: "fallback",
+            name: "x",
+            color: "blue",
+            patterns: "",
+            matchLinguistGenerated: false,
+          },
+        ],
+      },
+    ],
   ])("falls back to the defaults for %s", (_, value) => {
     expect(parseCategoriesConfig(value)).toEqual(
       createDefaultCategoriesConfig(),

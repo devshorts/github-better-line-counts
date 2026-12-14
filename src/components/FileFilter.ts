@@ -11,7 +11,6 @@ const STYLE_ELEMENT_ID = "github-better-line-counts-filter";
  * lazily are hidden as soon as they appear.
  */
 export class FileFilter {
-  private readonly hashes = new Map<string, Promise<string>>();
   private selectedCategoryId: CategoryId | undefined;
 
   constructor(private readonly document: Document) {}
@@ -56,27 +55,12 @@ export class FileFilter {
    * the diff container; commit pages only link to it from the file header.
    */
   private async fileSelectors(path: string): Promise<string[]> {
-    const hash = await this.sha256(path);
+    const hash = await sha256(path);
     return [
       `#diff-${hash}`,
       `div:has(> [class*="diffHeaderWrapper"] a[href="#diff-${hash}"])`,
       treeItemSelector(path),
     ];
-  }
-
-  private sha256(path: string): Promise<string> {
-    let hash = this.hashes.get(path);
-    if (hash == null) {
-      hash = crypto.subtle
-        .digest("SHA-256", new TextEncoder().encode(path))
-        .then((digest) =>
-          [...new Uint8Array(digest)]
-            .map((byte) => byte.toString(16).padStart(2, "0"))
-            .join(""),
-        );
-      this.hashes.set(path, hash);
-    }
-    return hash;
   }
 
   private writeStyle(css: string): void {
@@ -88,6 +72,16 @@ export class FileFilter {
     }
     style.textContent = css;
   }
+}
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 function treeItemSelector(path: string): string {

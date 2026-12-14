@@ -103,13 +103,18 @@ export function parseCategoriesConfig(value: unknown): CategoriesConfig {
 
 function isCategoriesConfig(value: unknown): value is CategoriesConfig {
   if (!isRecord(value) || !Array.isArray(value.categories)) return false;
+  if (!isNameAndColor(value.fallback)) return false;
+  if (!value.categories.every(isCategoryDefinition)) return false;
+
+  const ids = value.categories.map((category) => category.id);
   return (
-    isFallbackCategory(value.fallback) &&
-    value.categories.every(isCategoryDefinition)
+    new Set(ids).size === ids.length && !ids.includes(FALLBACK_CATEGORY_ID)
   );
 }
 
-function isFallbackCategory(value: unknown): value is FallbackCategory {
+function isNameAndColor(
+  value: unknown,
+): value is Record<string, unknown> & FallbackCategory {
   return (
     isRecord(value) &&
     typeof value.name === "string" &&
@@ -120,8 +125,7 @@ function isFallbackCategory(value: unknown): value is FallbackCategory {
 
 function isCategoryDefinition(value: unknown): value is CategoryDefinition {
   return (
-    isFallbackCategory(value) &&
-    isRecord(value) &&
+    isNameAndColor(value) &&
     typeof value.id === "string" &&
     typeof value.patterns === "string" &&
     typeof value.matchLinguistGenerated === "boolean"
