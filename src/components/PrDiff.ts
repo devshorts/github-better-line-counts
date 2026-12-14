@@ -19,7 +19,6 @@ const findDeletions = () =>
   );
 
 export const PrDiff = createDiffComponent({
-  findAnchor: findDeletions,
-  findOriginalTotals: () =>
-    [findAdditions(), findDeletions()].filter((element) => element != null),
+  findAdditions,
+  findDeletions,
 });

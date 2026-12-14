@@ -1,5 +1,6 @@
 import {
   createDefaultCategoriesConfig,
+  parseCategoriesConfig,
   type CategoriesConfig,
 } from "./categories/CategoriesConfig";
 
@@ -11,6 +12,10 @@ export const categoriesStorage = storage.defineItem<CategoriesConfig>(
   "local:categories",
   { fallback: createDefaultCategoriesConfig() },
 );
+
+export async function loadCategoriesConfig(): Promise<CategoriesConfig> {
+  return parseCategoriesConfig(await categoriesStorage.getValue());
+}
 
 /**
  * Settings from before categories existed. Read once by `migrateLegacySettings`, then removed.

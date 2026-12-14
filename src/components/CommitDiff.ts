@@ -15,7 +15,6 @@ const findDeletions = () =>
   );
 
 export const CommitDiff = createDiffComponent({
-  findAnchor: findDeletions,
-  findOriginalTotals: () =>
-    [findAdditions(), findDeletions()].filter((element) => element != null),
+  findAdditions,
+  findDeletions,
 });

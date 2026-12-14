@@ -3,6 +3,7 @@ import {
   createDefaultCategoriesConfig,
   hashCategoriesConfig,
   isCategoryColor,
+  parseCategoriesConfig,
 } from "../CategoriesConfig";
 
 describe("hashCategoriesConfig", () => {
@@ -27,5 +28,36 @@ describe("isCategoryColor", () => {
     ["", false],
   ])("returns %s -> %s", (value, expected) => {
     expect(isCategoryColor(value)).toBe(expected);
+  });
+});
+
+describe("parseCategoriesConfig", () => {
+  it("keeps a valid config", () => {
+    const config = createDefaultCategoriesConfig("*.snap");
+
+    expect(parseCategoriesConfig(config)).toEqual(config);
+  });
+
+  it.each([
+    ["null", null],
+    ["a legacy custom list", { all: "*.lock" }],
+    [
+      "an unknown color",
+      {
+        ...createDefaultCategoriesConfig(),
+        fallback: { name: "core", color: "magenta" },
+      },
+    ],
+    [
+      "a category missing its patterns",
+      {
+        ...createDefaultCategoriesConfig(),
+        categories: [{ id: "x", name: "x", color: "blue" }],
+      },
+    ],
+  ])("falls back to the defaults for %s", (_, value) => {
+    expect(parseCategoriesConfig(value)).toEqual(
+      createDefaultCategoriesConfig(),
+    );
   });
 });

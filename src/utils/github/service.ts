@@ -7,7 +7,7 @@ import {
   type CategoryId,
 } from "../categories";
 import { GitAttributes } from "../gitattributes";
-import { categoriesStorage } from "../storage";
+import { loadCategoriesConfig } from "../storage";
 import type { GithubApi } from "./api";
 import type { DiffEntry, User } from "./types";
 
@@ -151,7 +151,7 @@ export function createGithubService(api: GithubApi): GithubService {
 
       const [ref, config] = await Promise.all([
         getCurrentCommit(options),
-        categoriesStorage.getValue(),
+        loadCategoriesConfig(),
       ]);
       const cacheKey = getCacheKey(ref, options, config);
       const cached = await commitHashDiffsCache.get(cacheKey);
@@ -180,7 +180,6 @@ export function createGithubService(api: GithubApi): GithubService {
       logger.debug("File categories:", fileCategories);
 
       const result: RecalculateResult = {
-        all: calculateDiffForFiles(changedFiles),
         categories: summarizeCategories(config, changedFiles, fileCategories),
         fileCategories,
       };
@@ -226,7 +225,6 @@ export interface RecalculateCompareOptions {
 }
 
 export interface RecalculateResult {
-  all: DiffSummary;
   /**
    * The fallback category first, then the configured categories in priority order.
    */

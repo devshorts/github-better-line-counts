@@ -7,7 +7,7 @@ import {
   type FallbackCategory,
 } from "@/utils/categories";
 import CategoryItem from "./CategoryItem.vue";
-import ColorSelect from "./ColorSelect.vue";
+import CategoryNameColorFields from "./CategoryNameColorFields.vue";
 
 const config = defineModel<CategoriesConfig>("categoriesConfig", {
   required: true,
@@ -78,26 +78,12 @@ const { t } = i18n;
         <p class="font-bold">{{ t("options.categories.fallbackTitle") }}</p>
         <p class="text-sm">{{ t("options.categories.fallbackDescription") }}</p>
       </div>
-      <div class="row gap-4">
-        <label class="col gap-1 flex-1">
-          <span class="text-sm font-medium">{{
-            t("options.categories.name")
-          }}</span>
-          <input
-            class="input field"
-            :value="config.fallback.name"
-            @input="
-              updateFallback({
-                name: ($event.target as HTMLInputElement).value,
-              })
-            "
-          />
-        </label>
-        <ColorSelect
-          :color="config.fallback.color"
-          @update:color="(color) => updateFallback({ color })"
-        />
-      </div>
+      <CategoryNameColorFields
+        :name="config.fallback.name"
+        :color="config.fallback.color"
+        @update:name="(name) => updateFallback({ name })"
+        @update:color="(color) => updateFallback({ color })"
+      />
     </div>
 
     <CategoryItem

@@ -94,6 +94,45 @@ export function createDefaultCategoriesConfig(
 }
 
 /**
+ * Validate a config read from storage, falling back to the defaults when it does not match the
+ * current shape.
+ */
+export function parseCategoriesConfig(value: unknown): CategoriesConfig {
+  return isCategoriesConfig(value) ? value : createDefaultCategoriesConfig();
+}
+
+function isCategoriesConfig(value: unknown): value is CategoriesConfig {
+  if (!isRecord(value) || !Array.isArray(value.categories)) return false;
+  return (
+    isFallbackCategory(value.fallback) &&
+    value.categories.every(isCategoryDefinition)
+  );
+}
+
+function isFallbackCategory(value: unknown): value is FallbackCategory {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.color === "string" &&
+    isCategoryColor(value.color)
+  );
+}
+
+function isCategoryDefinition(value: unknown): value is CategoryDefinition {
+  return (
+    isFallbackCategory(value) &&
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.patterns === "string" &&
+    typeof value.matchLinguistGenerated === "boolean"
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/**
  * A short, stable fingerprint of a config, so cached counts belong to the config that produced
  * them. FNV-1a over the JSON form.
  */

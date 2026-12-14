@@ -1,6 +1,6 @@
 <script lang="ts" vapor>
 import type { CategoryDefinition } from "@/utils/categories";
-import ColorSelect from "./ColorSelect.vue";
+import CategoryNameColorFields from "./CategoryNameColorFields.vue";
 
 const category = defineModel<CategoryDefinition>("category", {
   required: true,
@@ -26,22 +26,12 @@ const { t } = i18n;
 
 <template>
   <div class="category col gap-4 p-4">
-    <div class="row gap-4">
-      <label class="col gap-1 flex-1">
-        <span class="text-sm font-medium">{{
-          t("options.categories.name")
-        }}</span>
-        <input
-          class="input field"
-          :value="category.name"
-          @input="update({ name: ($event.target as HTMLInputElement).value })"
-        />
-      </label>
-      <ColorSelect
-        :color="category.color"
-        @update:color="(color) => update({ color })"
-      />
-    </div>
+    <CategoryNameColorFields
+      :name="category.name"
+      :color="category.color"
+      @update:name="(name) => update({ name })"
+      @update:color="(color) => update({ color })"
+    />
 
     <label class="col gap-1">
       <span class="text-sm font-medium">{{

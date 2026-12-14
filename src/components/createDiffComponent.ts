@@ -2,15 +2,30 @@ import type { RecalculateResult } from "@/utils/github";
 import { CategoryChips, setSelectedChip } from "./CategoryChips";
 import type { FileFilter } from "./FileFilter";
 
-export interface DiffPlacement {
-  /**
-   * The chips are inserted directly after this element.
-   */
-  findAnchor(): HTMLElement | undefined;
-  /**
-   * GitHub's own totals, hidden once the chips render.
-   */
-  findOriginalTotals(): HTMLElement[];
+/**
+ * Where GitHub shows a diff's totals. The chips replace GitHub's additions and deletions when the
+ * page shows them on their own, or go after `findContainer` when the totals sit inside a sentence.
+ */
+export type DiffPlacement =
+  | {
+      findAdditions(): HTMLElement | undefined;
+      findDeletions(): HTMLElement | undefined;
+    }
+  | {
+      findContainer(): HTMLElement | undefined;
+    };
+
+function findAnchor(placement: DiffPlacement): HTMLElement | undefined {
+  return "findContainer" in placement
+    ? placement.findContainer()
+    : placement.findDeletions();
+}
+
+function findOriginalTotals(placement: DiffPlacement): HTMLElement[] {
+  if ("findContainer" in placement) return [];
+  return [placement.findAdditions(), placement.findDeletions()].filter(
+    (element) => element != null,
+  );
 }
 
 export type DiffComponent = (options: {
@@ -24,7 +39,7 @@ export type DiffComponent = (options: {
 
 export function createDiffComponent(placement: DiffPlacement): DiffComponent {
   return async ({ loadStats, filter, signal }) => {
-    const anchor = placement.findAnchor();
+    const anchor = findAnchor(placement);
     if (anchor == null) return;
 
     const spinner = Spinner(GREY_COLOR);
@@ -48,7 +63,7 @@ export function createDiffComponent(placement: DiffPlacement): DiffComponent {
       chips.id = DIFF_COMPONENT_ID;
       setSelectedChip(chips, filter.selected);
 
-      placement.findOriginalTotals().forEach((element) => {
+      findOriginalTotals(placement).forEach((element) => {
         element.style.display = "none";
       });
       spinner.replaceWith(chips);
