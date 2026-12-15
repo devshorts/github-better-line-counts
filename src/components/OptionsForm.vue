@@ -24,7 +24,9 @@ const save = async () => {
   if (
     !isDeepEqual(toRaw(categoriesConfig.value), toRaw(props.categoriesConfig))
   )
-    await categoriesStorage.setValue(toRaw(categoriesConfig.value));
+    await categoriesStorage.setValue(
+      JSON.parse(JSON.stringify(categoriesConfig.value)) as CategoriesConfig,
+    );
 };
 
 const hasChanges = computed(
