@@ -1,6 +1,10 @@
 <script lang="ts" vapor>
 import IconEyeOff from "./IconEyeOff.vue";
 import IconEye from "./IconEye.vue";
+import {
+  CLASSIC_TOKEN_URL,
+  FINE_GRAINED_TOKEN_URL,
+} from "@/utils/github/tokenCreationUrls";
 
 const token = defineModel<string>("githubPat", {
   required: true,
@@ -22,13 +26,18 @@ const { t } = i18n;
       <p>
         <em>{{ t("options.privateRepos.description1") }}</em>
         {{ t("options.privateRepos.description2") }}
-        <a
-          class="link"
-          href="https://github.com/settings/tokens/new?description=Github%3A%20Better%20Line%20Count&scopes=repo"
-          target="_blank"
-          >{{ t("options.privateRepos.description3") }}</a
-        >
-        {{ t("options.privateRepos.description4") }}
+        <a class="link" :href="FINE_GRAINED_TOKEN_URL" target="_blank">{{
+          t("options.privateRepos.createFineGrained")
+        }}</a>
+        {{ t("options.privateRepos.fineGrainedPermissions") }}
+      </p>
+      <p>{{ t("options.privateRepos.fineGrainedSetup") }}</p>
+      <p>
+        {{ t("options.privateRepos.classicReason") }}
+        <a class="link" :href="CLASSIC_TOKEN_URL" target="_blank">{{
+          t("options.privateRepos.createClassic")
+        }}</a>
+        {{ t("options.privateRepos.classicScope") }}
       </p>
     </div>
     <div class="join">

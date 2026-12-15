@@ -1,18 +1,22 @@
-![Github: Better Line Counts](./.github/assets/screenshot.png)
+![A GitHub pull request with separate line counts for core and tests](./.github/assets/pr-line-counts.png)
 
 [<img height="72" src="./.github/assets/promo-cws.svg" alt="Available in the Chrome Web Store">](https://chrome.google.com/webstore/detail/ocfdgncpifmegplaglcnglhioflaimkd) [<img height="72" src="./.github/assets/promo-fas.svg" alt="Available in the Firefox Addon Store">](https://addons.mozilla.org/en-US/firefox/addon/github-better-line-counts/)
 
-A chrome extension that removes generated files from GitHub's line counts.
+A browser extension that splits GitHub's line counts into categories such as core, tests and generated. Click a category to show only its files.
 
 ### How does this work?
 
-The extension uses the Github API to load information about your PR then recalculates the diff, subtracting generated files listed in the repo's `.gitattributes` file.
+The extension uses the Github API to load information about your PR then counts the changed lines in each category. Glob patterns assign files to categories, and the generated category also includes files marked `linguist-generated` in the repo's `.gitattributes` file.
 
 ```
 pnpm-lock.yaml  linguist-generated
 vendor/**/*     linguist-generated
 *.gen.html      linguist-generated
 ```
+
+Edit the categories, and add a token for private repos, on the options page:
+
+<img width="480" src="./.github/assets/options.png" alt="Options page with the access token field and category settings">
 
 ## Roadmap
 
@@ -42,6 +46,8 @@ You can provide a default API token for development by creating a `.env.developm
 ```sh
 VITE_DEFAULT_TOKEN=<your-token>
 ```
+
+Use a fine-grained token with read-only access to contents and pull requests. The link on the extension's options page fills in these permissions.
 
 ### Scripts
 

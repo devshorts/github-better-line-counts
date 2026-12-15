@@ -14,9 +14,13 @@ options:
   privateRepos:
     title: Access Private Repos
     description1: "Optional:"
-    description2: To recalculate the diff on private repos, the extension needs a GitHub PAT to authenticate API requests.
-    description3: Click here
-    description4: to create one.
+    description2: To recalculate the diff on private repos, the extension needs a GitHub personal access token to authenticate API requests.
+    createFineGrained: Create a fine-grained token
+    fineGrainedPermissions: with read-only access to contents and pull requests.
+    fineGrainedSetup: On GitHub, set the resource owner to the user or organization that owns the repos, then select the repos under repository access. Some organizations must approve the token before it works.
+    classicReason: A fine-grained token covers one owner. For private repos from several owners, or organization repos where you are an outside collaborator,
+    createClassic: create a classic token
+    classicScope: instead. Its repo scope also grants write access.
     inputPlaceholder: Personal access token...
     invalidToken: Token is invalid
     validToken: Token is valid
