@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.9.0
+
+[compare changes](https://github.com/devshorts/github-better-line-counts/compare/aklinker1:v1.8.1...v1.9.0)
+
+### 🚀 Enhancements
+
+- Split line counts into user-defined categories ([#1](https://github.com/devshorts/github-better-line-counts/pull/1))
+- Default to fine-grained GitHub tokens ([#3](https://github.com/devshorts/github-better-line-counts/pull/3))
+
+### 🩹 Fixes
+
+- Save category settings in Firefox ([#2](https://github.com/devshorts/github-better-line-counts/pull/2))
+
 ## v1.8.1
 
 [compare changes](https://github.com/aklinker1/github-better-line-counts/compare/v1.8.0...v1.8.1)
