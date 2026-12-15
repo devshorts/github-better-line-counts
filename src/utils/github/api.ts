@@ -21,7 +21,8 @@ export function createGithubApi() {
     async onRequest(ctx) {
       if (!ctx.options.headers.has("Authorization")) {
         const token = await githubPatStorage.getValue();
-        ctx.options.headers.set("Authorization", `Bearer ${token}`);
+        // GitHub rejects an empty bearer token with a 401, even for public repos.
+        if (token) ctx.options.headers.set("Authorization", `Bearer ${token}`);
       }
     },
   });
